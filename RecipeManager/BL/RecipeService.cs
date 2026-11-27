@@ -29,7 +29,12 @@ namespace RecipeManager.BL
         // ---------- Creating objects ----------
         public Recipe CreateRecipe(string name, string category, int cookingTime)
         {
-            return new Recipe(name, category, cookingTime);
+            return new Recipe
+            {
+                Name = name,
+                Category = category,
+                CookingTimeMinutes = cookingTime
+            };
         }
 
         public Ingredient CreateIngredient(string name, double quantity, string unit)

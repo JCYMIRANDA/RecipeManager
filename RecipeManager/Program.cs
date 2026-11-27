@@ -2,17 +2,16 @@
 using RecipeManager.DL;
 using RecipeManager.UI;
 
-namespace RecipeManager
-{
-    class Program
-    {
-        static void Main()
-        {
-            RecipeRepository repository = new RecipeRepository();   // DL
-            RecipeService service = new RecipeService(repository);  // BL
-            RecipeUI ui = new RecipeUI(service);                    // UI
+namespace RecipeManager;
 
-            ui.Run();
-        }
+internal static class Program
+{
+    [STAThread]
+    private static void Main()
+    {
+        ApplicationConfiguration.Initialize();
+        var repository = new RecipeRepository();
+        var service = new RecipeService(repository);
+        Application.Run(new frmRecipeManager(service));
     }
 }
