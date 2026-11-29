@@ -1,26 +1,26 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using RecipeManager.BL;
 
 namespace RecipeManager.UI
 {
     public class RecipeUI
     {
-        private readonly RecipeService service;
+        private readonly RecipeService _service;
 
         public RecipeUI(RecipeService service)
         {
-            this.service = service;
+            _service = service ?? throw new ArgumentNullException(nameof(service));
         }
 
-        // ---------- Display helpers ----------
         private void DisplayRecipe(Recipe recipe)
         {
             Console.WriteLine();
-            Console.WriteLine("========== " + recipe.Name + " ==========");
-            Console.WriteLine("ID: " + recipe.Id);
-            Console.WriteLine("Category: " + recipe.Category);
-            Console.WriteLine("Cooking Time: " + recipe.CookingTimeMinutes + " minutes");
+            Console.WriteLine($"========== {recipe.Name} ==========");
+            Console.WriteLine($"ID: {recipe.Id}");
+            Console.WriteLine($"Category: {recipe.Category}");
+            Console.WriteLine($"Cooking Time: {recipe.CookingTimeMinutes} minutes");
 
             Console.WriteLine("\n** Ingredients **");
             if (recipe.Ingredients.Count == 0)
@@ -44,23 +44,22 @@ namespace RecipeManager.UI
             {
                 for (int i = 0; i < recipe.Steps.Count; i++)
                 {
-                    Console.WriteLine((i + 1) + ". " + recipe.Steps[i]);
+                    Console.WriteLine($"{i + 1}. {recipe.Steps[i]}");
                 }
             }
 
             Console.WriteLine("============================");
         }
 
-        // ---------- Input helpers ----------
         private string ReadRequiredText(string prompt, string errorMessage)
         {
             Console.Write(prompt);
-            string value = Console.ReadLine() ?? "";
+            string value = (Console.ReadLine() ?? string.Empty).Trim();
 
-            while (!service.IsValidText(value))
+            while (!_service.IsValidText(value))
             {
                 Console.Write(errorMessage);
-                value = Console.ReadLine() ?? "";
+                value = (Console.ReadLine() ?? string.Empty).Trim();
             }
 
             return value;
@@ -68,12 +67,12 @@ namespace RecipeManager.UI
 
         private int ReadPositiveInt(string prompt)
         {
-            int number;
             while (true)
             {
                 Console.Write(prompt);
+                string input = (Console.ReadLine() ?? string.Empty).Trim();
 
-                if (int.TryParse(Console.ReadLine(), out number) && service.IsValidPositive(number))
+                if (int.TryParse(input, out int number) && _service.IsValidPositive(number))
                 {
                     return number;
                 }
@@ -84,12 +83,15 @@ namespace RecipeManager.UI
 
         private double ReadPositiveDouble(string prompt)
         {
-            double number;
             while (true)
             {
                 Console.Write(prompt);
+                string input = (Console.ReadLine() ?? string.Empty).Trim();
 
-                if (double.TryParse(Console.ReadLine(), out number) && service.IsValidPositive(number))
+                if (double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) &&
+                    !double.IsNaN(number) &&
+                    !double.IsInfinity(number) &&
+                    _service.IsValidPositive(number))
                 {
                     return number;
                 }
@@ -98,14 +100,13 @@ namespace RecipeManager.UI
             }
         }
 
-        // ---------- Menu actions ----------
         private void AddRecipe()
         {
             string name = ReadRequiredText("\nRecipe Name: ", "Recipe name cannot be empty. Enter again: ");
             string category = ReadRequiredText("Category: ", "Category cannot be empty. Enter again: ");
             int time = ReadPositiveInt("Cooking Time (minutes): ");
 
-            Recipe newRecipe = service.CreateRecipe(name, category, time);
+            Recipe newRecipe = _service.CreateRecipe(name, category, time);
 
             Console.WriteLine("\nAdd Ingredients.");
             Console.WriteLine("Type 'done' when finished.");
@@ -113,14 +114,14 @@ namespace RecipeManager.UI
             while (true)
             {
                 Console.Write("Ingredient Name: ");
-                string ingName = Console.ReadLine() ?? "";
+                string ingName = (Console.ReadLine() ?? string.Empty).Trim();
 
                 if (ingName.Equals("done", StringComparison.OrdinalIgnoreCase))
                 {
                     break;
                 }
 
-                if (!service.IsValidText(ingName))
+                if (!_service.IsValidText(ingName))
                 {
                     Console.WriteLine("Ingredient name cannot be empty.");
                     continue;
@@ -129,7 +130,7 @@ namespace RecipeManager.UI
                 double quantity = ReadPositiveDouble("Quantity: ");
                 string unit = ReadRequiredText("Unit (cup, tsp, kg, etc.): ", "Unit cannot be empty. Enter again: ");
 
-                newRecipe.Ingredients.Add(service.CreateIngredient(ingName, quantity, unit));
+                newRecipe.Ingredients.Add(_service.CreateIngredient(ingName, quantity, unit));
             }
 
             Console.WriteLine("\nAdd Steps.");
@@ -138,15 +139,15 @@ namespace RecipeManager.UI
             int stepNum = 1;
             while (true)
             {
-                Console.Write("Step " + stepNum + ": ");
-                string step = Console.ReadLine() ?? "";
+                Console.Write($"Step {stepNum}: ");
+                string step = (Console.ReadLine() ?? string.Empty).Trim();
 
                 if (step.Equals("done", StringComparison.OrdinalIgnoreCase))
                 {
                     break;
                 }
 
-                if (!service.IsValidText(step))
+                if (!_service.IsValidText(step))
                 {
                     Console.WriteLine("Step cannot be empty.");
                     continue;
@@ -156,16 +157,15 @@ namespace RecipeManager.UI
                 stepNum++;
             }
 
-            service.SaveRecipe(newRecipe);
-
-            Console.WriteLine("\nRecipe '" + name + "' added successfully!");
+            _service.SaveRecipe(newRecipe);
+            Console.WriteLine($"\nRecipe '{name}' added successfully!");
         }
 
         private void ViewAllRecipes()
         {
             Console.WriteLine("\n========== ALL RECIPES ==========");
 
-            List<Recipe> recipes = service.GetAllRecipes();
+            List<Recipe> recipes = _service.GetAllRecipes();
 
             if (recipes.Count == 0)
             {
@@ -175,8 +175,7 @@ namespace RecipeManager.UI
 
             foreach (Recipe recipe in recipes)
             {
-                Console.WriteLine(recipe.Id + ". " + recipe.Name + " - " +
-                    recipe.Category + " - " + recipe.CookingTimeMinutes + " mins");
+                Console.WriteLine($"{recipe.Id}. {recipe.Name} - {recipe.Category} - {recipe.CookingTimeMinutes} mins");
             }
 
             Console.WriteLine("=================================");
@@ -185,15 +184,15 @@ namespace RecipeManager.UI
         private void SearchRecipe()
         {
             Console.Write("\nSearch by Name or Category: ");
-            string keyword = Console.ReadLine() ?? "";
+            string keyword = (Console.ReadLine() ?? string.Empty).Trim();
 
-            if (!service.IsValidText(keyword))
+            if (!_service.IsValidText(keyword))
             {
                 Console.WriteLine("Search keyword cannot be empty.");
                 return;
             }
 
-            List<Recipe> results = service.SearchRecipes(keyword);
+            List<Recipe> results = _service.SearchRecipes(keyword);
 
             if (results.Count == 0)
             {
@@ -211,13 +210,15 @@ namespace RecipeManager.UI
         private void ViewRecipeDetails()
         {
             Console.Write("\nEnter Recipe ID: ");
-            if (!int.TryParse(Console.ReadLine(), out int id))
+            string input = (Console.ReadLine() ?? string.Empty).Trim();
+
+            if (!int.TryParse(input, out int id))
             {
                 Console.WriteLine("Invalid ID. Please enter a number.");
                 return;
             }
 
-            Recipe? recipe = service.GetRecipeById(id);
+            Recipe? recipe = _service.GetRecipeById(id);
 
             if (recipe != null)
             {
@@ -232,17 +233,19 @@ namespace RecipeManager.UI
         private void DeleteRecipe()
         {
             Console.Write("\nEnter Recipe ID to delete: ");
-            if (!int.TryParse(Console.ReadLine(), out int id))
+            string input = (Console.ReadLine() ?? string.Empty).Trim();
+
+            if (!int.TryParse(input, out int id))
             {
                 Console.WriteLine("Invalid ID. Please enter a number.");
                 return;
             }
 
-            Recipe? deleted = service.DeleteRecipe(id);
+            Recipe? deleted = _service.DeleteRecipe(id);
 
             if (deleted != null)
             {
-                Console.WriteLine("Recipe '" + deleted.Name + "' deleted successfully.");
+                Console.WriteLine($"Recipe '{deleted.Name}' deleted successfully.");
             }
             else
             {
@@ -250,7 +253,6 @@ namespace RecipeManager.UI
             }
         }
 
-        // ---------- Main menu loop ----------
         public void Run()
         {
             while (true)
@@ -268,7 +270,7 @@ namespace RecipeManager.UI
                 Console.WriteLine("================================");
 
                 Console.Write("Choose an option: ");
-                string choice = Console.ReadLine() ?? "";
+                string choice = (Console.ReadLine() ?? string.Empty).Trim();
 
                 switch (choice)
                 {

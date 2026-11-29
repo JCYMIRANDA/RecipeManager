@@ -1,16 +1,39 @@
-﻿namespace RecipeManager.BL
+﻿using System;
+
+namespace RecipeManager.BL
 {
     public class Ingredient
     {
-        public string Name { get; set; }
-        public double Quantity { get; set; }
-        public string Unit { get; set; }
+        private double _quantity;
+
+        public string Name { get; set; } = string.Empty;
+
+        public double Quantity
+        {
+            get => _quantity;
+            set
+            {
+                if (double.IsNaN(value) || double.IsInfinity(value) || value <= 0)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(Quantity), "Quantity must be a positive number.");
+                }
+
+                _quantity = value;
+            }
+        }
+
+        public string Unit { get; set; } = string.Empty;
+
+        public Ingredient()
+        {
+            _quantity = 1;
+        }
 
         public Ingredient(string name, double quantity, string unit)
         {
-            Name = name;
+            Name = name ?? throw new ArgumentNullException(nameof(name));
             Quantity = quantity;
-            Unit = unit;
+            Unit = unit ?? throw new ArgumentNullException(nameof(unit));
         }
 
         public override string ToString()
