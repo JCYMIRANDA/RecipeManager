@@ -1,7 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using RecipeManager.BL;
 using System.Globalization;
-using RecipeManager.BL;
 
 namespace RecipeManager.UI
 {

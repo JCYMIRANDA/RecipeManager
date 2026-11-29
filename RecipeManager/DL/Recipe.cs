@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace RecipeManager.BL
+﻿namespace RecipeManager.BL
 {
     public class Recipe
     {

@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace RecipeManager.BL
+﻿namespace RecipeManager.BL
 {
     public class Ingredient
     {
